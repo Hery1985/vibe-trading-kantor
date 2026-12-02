@@ -41,8 +41,37 @@ hijau "Menyiapkan pengaman HTTPS + login ..."
 HASH=$(docker run --rm caddy:2 caddy hash-password --plaintext "$P")
 unset P P2
 mkdir -p /opt/vibe-web
-printf '%s {\n\tbasic_auth {\n\t\t%s %s\n\t}\n\treverse_proxy vibe-trading:8899 {\n\t\tflush_interval -1\n\t}\n}\n' \
-  "$ALAMAT" "$U" "$HASH" > /opt/vibe-web/Caddyfile
+# Login web hanya untuk permintaan tanpa kunci "Bearer" milik Vibe-Trading.
+# Permintaan data dari web membawa API_AUTH_KEY sendiri dan diperiksa oleh Vibe-Trading.
+cat > /opt/vibe-web/Caddyfile.baru <<'CADDY'
+__ALAMAT__ {
+	@perlu_login not header Authorization "Bearer *"
+	@basic_lewat header Authorization "Basic *"
+	route {
+		basic_auth @perlu_login {
+			__USER__ __HASH__
+		}
+		request_header @basic_lewat -Authorization
+		reverse_proxy vibe-trading:8899 {
+			flush_interval -1
+		}
+	}
+}
+CADDY
+python3 - "$ALAMAT" "$U" "$HASH" <<'PY'
+import sys
+p = "/opt/vibe-web/Caddyfile.baru"
+s = open(p).read()
+s = s.replace("__ALAMAT__", sys.argv[1]).replace("__USER__", sys.argv[2]).replace("__HASH__", sys.argv[3])
+open(p, "w").write(s)
+PY
+if ! docker run --rm -v /opt/vibe-web/Caddyfile.baru:/etc/caddy/Caddyfile:ro caddy:2 \
+     caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/caddy-validate.log 2>&1; then
+  merah "Konfigurasi web tidak valid, tidak diganti. Kirim isi log ini ke Claude:"
+  tail -n 15 /tmp/caddy-validate.log
+  exit 1
+fi
+mv /opt/vibe-web/Caddyfile.baru /opt/vibe-web/Caddyfile
 chmod 644 /opt/vibe-web/Caddyfile
 
 # Buka port web di firewall Ubuntu kalau aktif.
