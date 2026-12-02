@@ -36,6 +36,13 @@ if ! grep -q '^FORWARDED_ALLOW_IPS=' "$ENV_FILE"; then
   printf '\n# Penjaga pintu HTTPS (Caddy) di jaringan Docker\nFORWARDED_ALLOW_IPS=172.16.0.0/12,127.0.0.1\n' >> "$ENV_FILE"
   (cd /opt/vibe-trading && docker compose -f docker-compose.yml -f docker-compose.kantor.yml up -d --force-recreate vibe-trading >/dev/null)
 fi
+# Pengunjung lewat IPv6 (umumnya HP/4G) terlihat datang dari gateway Docker;
+# izinkan nama alamat web ini supaya tidak ditolak "Untrusted local API host".
+# API key tetap wajib untuk semua permintaan.
+if ! grep -q "^API_ALLOWED_HOSTS=.*$ALAMAT" "$ENV_FILE"; then
+  printf 'API_ALLOWED_HOSTS=%s\n' "$ALAMAT" >> "$ENV_FILE"
+  (cd /opt/vibe-trading && docker compose -f docker-compose.yml -f docker-compose.kantor.yml up -d --force-recreate vibe-trading >/dev/null)
+fi
 
 hijau "Menyiapkan pengaman HTTPS + login ..."
 HASH=$(docker run --rm caddy:2 caddy hash-password --plaintext "$P")
