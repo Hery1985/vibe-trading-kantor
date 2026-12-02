@@ -1,0 +1,11 @@
+# Dipakai bersama docker-compose.yml resmi:
+#   docker compose -f docker-compose.yml -f docker-compose.kantor.yml up -d
+services:
+  vibe-trading:
+    image: vibe-trading:kantor
+    build:
+      context: .
+      dockerfile: Dockerfile.kantor
+    # Batas sumber daya. Turunkan kalau RAM VPS kecil (minimal disarankan 4 GB).
+    mem_limit: ${VT_MEM_LIMIT:-3g}
+    cpus: ${VT_CPUS:-2}

@@ -1,0 +1,7 @@
+# Tambahan di atas image resmi Vibe-Trading:
+# image resmi belum menyertakan adapter Claude (langchain-anthropic) dan DeepSeek.
+ARG BASE_IMAGE=vibe-trading:dasar
+FROM ${BASE_IMAGE}
+USER root
+RUN pip install --no-cache-dir "langchain-anthropic>=1.3.0,<2" "langchain-deepseek>=1.0.0,<2"
+USER vibe
