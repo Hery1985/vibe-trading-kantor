@@ -115,6 +115,9 @@ hijau "[5/6] Membangun image (pertama kali bisa 10-20 menit) ..."
 cd "$DIR_INSTAL"
 docker build -t vibe-trading:dasar .
 docker compose -f docker-compose.yml -f docker-compose.kantor.yml build vibe-trading
+# File .env dipasang ke dalam container dan dibaca oleh user "vibe" (bukan root).
+UID_VIBE=$(docker run --rm --entrypoint id vibe-trading:kantor -u)
+chown "$UID_VIBE" "$ENV_FILE" && chmod 600 "$ENV_FILE"
 docker compose -f docker-compose.yml -f docker-compose.kantor.yml up -d vibe-trading
 
 # ---------- 6. Tunggu sampai siap ----------
