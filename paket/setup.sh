@@ -21,13 +21,17 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 # ---------- 0. Tunggu update otomatis Ubuntu selesai ----------
+# Semua perintah apt (termasuk installer Docker) menunggu antrean paket
+# hingga 20 menit, bukan langsung gagal.
+echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99tunggu-kunci
 apt_sibuk() {
-  pgrep -x apt-get >/dev/null 2>&1 || pgrep -x apt >/dev/null 2>&1 || \
-  pgrep -x dpkg >/dev/null 2>&1 || pgrep -f unattended-upgrade >/dev/null 2>&1
+  pgrep -x apt-get >/dev/null 2>&1 || pgrep -x dpkg >/dev/null 2>&1 || \
+  pgrep -f '^/usr/bin/python3 /usr/bin/unattended-upgrade' >/dev/null 2>&1
 }
 if apt_sibuk; then
   kuning "Ubuntu sedang menjalankan update otomatis. Menunggu sampai selesai (bisa beberapa menit)..."
-  for _ in $(seq 1 120); do apt_sibuk || break; sleep 10; done
+  for _ in $(seq 1 90); do apt_sibuk || break; sleep 10; done
+  hijau "Lanjut."
 fi
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
