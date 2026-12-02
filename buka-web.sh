@@ -41,11 +41,16 @@ hijau "Menyiapkan pengaman HTTPS + login ..."
 HASH=$(docker run --rm caddy:2 caddy hash-password --plaintext "$P")
 unset P P2
 mkdir -p /opt/vibe-web
-# Login web hanya untuk permintaan tanpa kunci "Bearer" milik Vibe-Trading.
+# Login web untuk halaman utama. File tampilan publik (/assets) dan permintaan
+# yang membawa kunci Vibe-Trading (Bearer / tiket SSE) tidak dimintai login.
 # Permintaan data dari web membawa API_AUTH_KEY sendiri dan diperiksa oleh Vibe-Trading.
 cat > /opt/vibe-web/Caddyfile.baru <<'CADDY'
 __ALAMAT__ {
-	@perlu_login not header Authorization "Bearer *"
+	@perlu_login {
+		not header Authorization "Bearer *"
+		not path /assets/* /favicon* /*.png /*.svg /*.ico /*.webmanifest
+		not query ticket=*
+	}
 	@basic_lewat header Authorization "Basic *"
 	route {
 		basic_auth @perlu_login {
